@@ -1,0 +1,31 @@
+{
+  "name": "sse-lens",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI for profiling, benchmarking, and debugging Server-Sent Events (SSE) and LLM stream responses.",
+  "main": "lib/index.js",
+  "bin": {
+    "sse-lens": "./bin/cli.js"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node bin/cli.js"
+  },
+  "keywords": [
+    "sse",
+    "server-sent-events",
+    "llm-streaming",
+    "ai-agents",
+    "developer-tools",
+    "cli",
+    "streaming-api",
+    "ttft",
+    "benchmarking",
+    "zero-dependency"
+  ],
+  "author": "IlhamXkyo",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
