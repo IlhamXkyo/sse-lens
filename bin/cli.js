@@ -87,7 +87,7 @@ function parseCliArgs(args) {
       process.exit(0);
     }
 
-    if (i === 0 && ['inspect', 'assert', 'mock', 'parse'].includes(arg)) {
+    if (result.command === 'inspect' && !result.url && ['inspect', 'assert', 'mock', 'parse'].includes(arg)) {
       result.command = arg;
       i++;
       continue;
@@ -137,7 +137,12 @@ function parseCliArgs(args) {
     }
 
     if (arg === '--timeout') {
-      result.timeoutMs = parseInt(args[++i], 10) || 30000;
+      const val = Number(args[++i]);
+      if (!Number.isFinite(val) || val <= 0) {
+        process.stderr.write(`${colors.red}Error:${colors.reset} --timeout must be a positive number of milliseconds.\n`);
+        process.exit(1);
+      }
+      result.timeoutMs = Math.floor(val);
       i++;
       continue;
     }
@@ -179,19 +184,34 @@ function parseCliArgs(args) {
     }
 
     if (arg === '-p' || arg === '--port') {
-      result.port = parseInt(args[++i], 10) || 4000;
+      const val = Number(args[++i]);
+      if (!Number.isInteger(val) || val < 0 || val > 65535) {
+        process.stderr.write(`${colors.red}Error:${colors.reset} --port must be an integer between 0 and 65535.\n`);
+        process.exit(1);
+      }
+      result.port = val;
       i++;
       continue;
     }
 
     if (arg === '--tps') {
-      result.tps = parseFloat(args[++i]) || 25;
+      const val = Number(args[++i]);
+      if (!Number.isFinite(val) || val <= 0) {
+        process.stderr.write(`${colors.red}Error:${colors.reset} --tps must be a positive number.\n`);
+        process.exit(1);
+      }
+      result.tps = val;
       i++;
       continue;
     }
 
     if (arg === '--jitter') {
-      result.jitter = parseFloat(args[++i]) || 0;
+      const val = Number(args[++i]);
+      if (!Number.isFinite(val) || val < 0) {
+        process.stderr.write(`${colors.red}Error:${colors.reset} --jitter must be a non-negative number.\n`);
+        process.exit(1);
+      }
+      result.jitter = val;
       i++;
       continue;
     }
@@ -330,8 +350,12 @@ async function runAssert(config) {
     const m = result.metrics;
     const failures = [];
 
-    if (config.maxTtft !== null && m.ttftMs !== null && m.ttftMs > config.maxTtft) {
-      failures.push(`TTFT SLA exceeded: ${m.ttftMs}ms > max ${config.maxTtft}ms`);
+    if (config.maxTtft !== null) {
+      if (m.ttftMs === null) {
+        failures.push(`TTFT SLA violated: stream emitted zero text tokens (max ${config.maxTtft}ms)`);
+      } else if (m.ttftMs > config.maxTtft) {
+        failures.push(`TTFT SLA exceeded: ${m.ttftMs}ms > max ${config.maxTtft}ms`);
+      }
     }
 
     if (config.minTps !== null && m.throughput.tps < config.minTps) {
@@ -353,6 +377,7 @@ async function runAssert(config) {
         metrics: m,
         diagnostics: result.diagnostics
       }, null, 2) + '\n');
+      process.exit(failures.length === 0 ? 0 : 1);
     } else {
       process.stdout.write(renderBanner());
       process.stdout.write(`${colors.bold}Assertion Results for:${colors.reset} ${config.url}\n`);
